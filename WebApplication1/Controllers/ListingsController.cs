@@ -1,11 +1,17 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using SkillConnect.Data;
-using SkillConnect.Models;
+using SkillHub.Data;
+using SkillHub.Models;
 
-namespace SkillConnect.Controllers;
+namespace SkillHub.Controllers;
 
 public class ListingsController : BaseController
 {
+    private readonly SkillHubContext _context;
+
+    public ListingsController(SkillHubContext context)
+    {
+        _context = context;
+    }
     // READ: browse, search, and filter
     public IActionResult Index(string search, string category, string type)
     {
@@ -114,7 +120,12 @@ public class ListingsController : BaseController
             return View();
         }
 
-        DataStore.AddListing(me.Id, title.Trim(), description.Trim(), category, type, rate);
+        Listing newListing = DataStore.AddListing(me.Id, title.Trim(), description.Trim(), category, type, rate);
+
+        // Persist to database
+        _context.Listings.Add(newListing);
+        _context.SaveChanges();
+
         TempData["Message"] = "Listing published.";
         return RedirectToAction("Mine");
     }
@@ -161,6 +172,10 @@ public class ListingsController : BaseController
         listing.Type = type;
         listing.HourlyRate = rate;
 
+        // Persist changes to database
+        _context.Listings.Update(listing);
+        _context.SaveChanges();
+
         TempData["Message"] = "Listing updated.";
         return RedirectToAction("Mine");
     }
@@ -178,6 +193,10 @@ public class ListingsController : BaseController
         if (listing != null && listing.OwnerId == me.Id)
         {
             listing.IsActive = !listing.IsActive;
+
+            // Persist to database
+            _context.Listings.Update(listing);
+            _context.SaveChanges();
         }
         return RedirectToAction("Mine");
     }
@@ -195,6 +214,15 @@ public class ListingsController : BaseController
         if (listing != null && listing.OwnerId == me.Id)
         {
             DataStore.RemoveListing(id);
+
+            // Remove from database
+            var listingToDelete = _context.Listings.Find(id);
+            if (listingToDelete != null)
+            {
+                _context.Listings.Remove(listingToDelete);
+                _context.SaveChanges();
+            }
+
             TempData["Message"] = "Listing deleted.";
         }
         return RedirectToAction("Mine");
