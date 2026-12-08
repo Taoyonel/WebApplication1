@@ -6,6 +6,13 @@ namespace SkillHub.Controllers;
 
 public class AccountController : BaseController
 {
+    private readonly SkillHubContext _context;
+
+    public AccountController(SkillHubContext context)
+    {
+        _context = context;
+    }
+
     // ---------- REGISTER ----------
     [HttpGet]
     public IActionResult Register()
@@ -33,7 +40,11 @@ public class AccountController : BaseController
         }
 
         string role = accountType == "Professional" ? "Professional" : "Regular";
-        DataStore.AddUser(fullName.Trim(), email.Trim(), password, role);
+        UserAccount newUser = DataStore.AddUser(fullName.Trim(), email.Trim(), password, role);
+
+        // Persist to database
+        _context.UserAccounts.Add(newUser);
+        _context.SaveChanges();
 
         TempData["Message"] = "Account created! You can now log in.";
         return RedirectToAction("Login");
@@ -108,6 +119,10 @@ public class AccountController : BaseController
         me.Location = location == null ? "" : location.Trim();
         me.Bio = bio == null ? "" : bio.Trim();
 
+        // Persist profile changes to database
+        _context.UserAccounts.Update(me);
+        _context.SaveChanges();
+
         TempData["Message"] = "Profile updated.";
         return RedirectToAction("Profile");
     }
@@ -126,7 +141,26 @@ public class AccountController : BaseController
             return RedirectToAction("Profile");
         }
 
+        // Remove from in-memory data store
         DataStore.RemoveUser(me.Id);
+
+        // Remove from database
+        // First, remove all ServiceRequests where this user is the ProviderId
+        var requestsAsProvider = _context.ServiceRequests.Where(r => r.ProviderId == me.Id).ToList();
+        foreach (var request in requestsAsProvider)
+        {
+            _context.ServiceRequests.Remove(request);
+        }
+        _context.SaveChanges();
+
+        // Now remove the user from the database
+        var userToDelete = _context.UserAccounts.Find(me.Id);
+        if (userToDelete != null)
+        {
+            _context.UserAccounts.Remove(userToDelete);
+            _context.SaveChanges();
+        }
+
         HttpContext.Session.Clear();
         TempData["Message"] = "Your account was deleted.";
         return RedirectToAction("Index", "Home");

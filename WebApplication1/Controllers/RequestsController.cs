@@ -6,6 +6,12 @@ namespace SkillHub.Controllers;
 
 public class RequestsController : BaseController
 {
+    private readonly SkillHubContext _context;
+
+    public RequestsController(SkillHubContext context)
+    {
+        _context = context;
+    }
     [HttpGet]
     public IActionResult Create(int listingId)
     {
@@ -51,7 +57,13 @@ public class RequestsController : BaseController
             return RedirectToAction("Sent");
         }
 
-        DataStore.AddRequest(listingId, me.Id, message.Trim());
+        ServiceRequest newRequest = DataStore.AddRequest(listingId, me.Id, message.Trim());
+        newRequest.ProviderId = listing.OwnerId;
+
+        // Persist to database
+        _context.ServiceRequests.Add(newRequest);
+        _context.SaveChanges();
+
         TempData["Message"] = "Request sent!";
         return RedirectToAction("Sent");
     }
@@ -131,6 +143,10 @@ public class RequestsController : BaseController
         {
             TempData["Message"] = "That change is not allowed.";
         }
+
+        // Persist status change to database
+        _context.ServiceRequests.Update(request);
+        _context.SaveChanges();
 
         if (isOwner)
         {

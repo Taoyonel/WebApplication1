@@ -93,7 +93,16 @@ public static class DataStore
             }
         }
 
-        // 3. remove the user
+        // 3. remove requests where the user is the provider
+        for (int i = Requests.Count - 1; i >= 0; i--)
+        {
+            if (Requests[i].ProviderId == userId)
+            {
+                Requests.RemoveAt(i);
+            }
+        }
+
+        // 4. remove the user
         for (int i = Users.Count - 1; i >= 0; i--)
         {
             if (Users[i].Id == userId)
@@ -178,7 +187,7 @@ public static class DataStore
     }
 
     // ---------- REQUESTS ----------
-    public static void AddRequest(int listingId, int requesterId, string message)
+    public static ServiceRequest AddRequest(int listingId, int requesterId, string message)
     {
         ServiceRequest request = new ServiceRequest();
         request.Id = nextRequestId;
@@ -189,6 +198,7 @@ public static class DataStore
         request.Status = "Pending";
         request.DateSent = DateTime.Now;
         Requests.Add(request);
+        return request;
     }
 
     public static ServiceRequest FindRequest(int id)
