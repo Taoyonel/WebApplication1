@@ -58,6 +58,7 @@ public class RequestsController : BaseController
         }
 
         ServiceRequest newRequest = DataStore.AddRequest(listingId, me.Id, message.Trim());
+        newRequest.ProviderId = listing.OwnerId;
 
         // Persist to database
         _context.ServiceRequests.Add(newRequest);

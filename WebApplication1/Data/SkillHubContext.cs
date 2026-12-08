@@ -17,19 +17,21 @@ namespace SkillHub.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Configure relationships and constraints as needed
+            // Configure Listing -> UserAccount relationship
             modelBuilder.Entity<Listing>()
                 .HasOne<UserAccount>()
                 .WithMany()
-                .HasForeignKey("UserId")
+                .HasForeignKey("OwnerId")
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Configure ServiceRequest -> UserAccount (Requester) relationship
             modelBuilder.Entity<ServiceRequest>()
                 .HasOne<UserAccount>()
                 .WithMany()
                 .HasForeignKey("RequesterId")
                 .OnDelete(DeleteBehavior.Cascade);
 
+            // Configure ServiceRequest -> UserAccount (Provider) relationship
             modelBuilder.Entity<ServiceRequest>()
                 .HasOne<UserAccount>()
                 .WithMany()

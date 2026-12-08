@@ -12,6 +12,7 @@ public class AccountController : BaseController
     {
         _context = context;
     }
+
     // ---------- REGISTER ----------
     [HttpGet]
     public IActionResult Register()
@@ -140,9 +141,19 @@ public class AccountController : BaseController
             return RedirectToAction("Profile");
         }
 
+        // Remove from in-memory data store
         DataStore.RemoveUser(me.Id);
 
         // Remove from database
+        // First, remove all ServiceRequests where this user is the ProviderId
+        var requestsAsProvider = _context.ServiceRequests.Where(r => r.ProviderId == me.Id).ToList();
+        foreach (var request in requestsAsProvider)
+        {
+            _context.ServiceRequests.Remove(request);
+        }
+        _context.SaveChanges();
+
+        // Now remove the user from the database
         var userToDelete = _context.UserAccounts.Find(me.Id);
         if (userToDelete != null)
         {

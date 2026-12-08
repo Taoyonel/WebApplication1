@@ -11,5 +11,4 @@ public class Listing
     public decimal HourlyRate { get; set; }
     public double Rating { get; set; }
     public bool IsActive { get; set; }
-    public int? UserId { get; set; }  // Foreign key for relationship
 }

@@ -6,13 +6,16 @@ namespace SkillHub.Data
     {
         public static void SeedDatabase(SkillHubContext context)
         {
-            // Only seed if database is empty
+            // Only seed if the database is empty
             if (context.UserAccounts.Any())
+            {
                 return;
+            }
 
             // Add admin user
             var admin = new UserAccount
             {
+                Id = 1,
                 FullName = "System Admin",
                 Email = "admin@skillhub.com",
                 Password = "Admin123!",
@@ -21,11 +24,11 @@ namespace SkillHub.Data
                 Bio = ""
             };
             context.UserAccounts.Add(admin);
-            context.SaveChanges();
 
-            // Add sample users with listings
-            var user1 = new UserAccount
+            // Add sample professionals and their listings
+            var angelica = new UserAccount
             {
+                Id = 2,
                 FullName = "Angelica Reyes",
                 Email = "angelica@skillhub.com",
                 Password = "Pass123!",
@@ -33,10 +36,11 @@ namespace SkillHub.Data
                 Location = "",
                 Bio = ""
             };
-            context.UserAccounts.Add(user1);
+            context.UserAccounts.Add(angelica);
 
-            var user2 = new UserAccount
+            var kristine = new UserAccount
             {
+                Id = 3,
                 FullName = "Kristine Bautista",
                 Email = "kristine@skillhub.com",
                 Password = "Pass123!",
@@ -44,10 +48,11 @@ namespace SkillHub.Data
                 Location = "",
                 Bio = ""
             };
-            context.UserAccounts.Add(user2);
+            context.UserAccounts.Add(kristine);
 
-            var user3 = new UserAccount
+            var paolo = new UserAccount
             {
+                Id = 4,
                 FullName = "Paolo Villanueva",
                 Email = "paolo@skillhub.com",
                 Password = "Pass123!",
@@ -55,15 +60,16 @@ namespace SkillHub.Data
                 Location = "",
                 Bio = ""
             };
-            context.UserAccounts.Add(user3);
+            context.UserAccounts.Add(paolo);
 
+            // Save users first to get their IDs
             context.SaveChanges();
 
             // Add sample listings
             var listing1 = new Listing
             {
-                OwnerId = user1.Id,
-                UserId = user1.Id,
+                Id = 1,
+                OwnerId = angelica.Id,
                 Title = "Mathematics Tutor",
                 Description = "I can help with algebra, geometry, and basic calculus.",
                 Category = "Education",
@@ -76,8 +82,8 @@ namespace SkillHub.Data
 
             var listing2 = new Listing
             {
-                OwnerId = user2.Id,
-                UserId = user2.Id,
+                Id = 2,
+                OwnerId = kristine.Id,
                 Title = "English Language Tutor",
                 Description = "Friendly English lessons for speaking, writing, and grammar.",
                 Category = "Education",
@@ -90,8 +96,8 @@ namespace SkillHub.Data
 
             var listing3 = new Listing
             {
-                OwnerId = user3.Id,
-                UserId = user3.Id,
+                Id = 3,
+                OwnerId = paolo.Id,
                 Title = "Science Tutor",
                 Description = "Physics, chemistry, and biology explained in a simple way.",
                 Category = "Education",

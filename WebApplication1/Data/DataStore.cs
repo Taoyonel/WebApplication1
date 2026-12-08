@@ -93,7 +93,16 @@ public static class DataStore
             }
         }
 
-        // 3. remove the user
+        // 3. remove requests where the user is the provider
+        for (int i = Requests.Count - 1; i >= 0; i--)
+        {
+            if (Requests[i].ProviderId == userId)
+            {
+                Requests.RemoveAt(i);
+            }
+        }
+
+        // 4. remove the user
         for (int i = Users.Count - 1; i >= 0; i--)
         {
             if (Users[i].Id == userId)
