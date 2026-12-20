@@ -6,6 +6,13 @@ namespace SkillHub.Controllers;
 
 public class BaseController : Controller
 {
+    protected readonly SkillHubContext _context;
+
+    public BaseController(SkillHubContext context)
+    {
+        _context = context;
+    }
+
     // Returns the logged-in user, or null if nobody is logged in
     protected UserAccount GetCurrentUser()
     {
@@ -15,6 +22,6 @@ public class BaseController : Controller
             return null;
         }
         int id = int.Parse(idText);
-        return DataStore.FindUserById(id);
+        return _context.UserAccounts.Find(id);
     }
 }

@@ -6,11 +6,8 @@ namespace SkillHub.Controllers;
 
 public class AdminController : BaseController
 {
-    private readonly SkillHubContext _context;
-
-    public AdminController(SkillHubContext context)
+    public AdminController(SkillHubContext context) : base(context)
     {
-        _context = context;
     }
 
     public IActionResult Index()
@@ -32,28 +29,29 @@ public class AdminController : BaseController
             return RedirectToAction("Login", "Account");
         }
 
-        UserAccount user = DataStore.FindUserById(id);
-        if (user != null && user.Role != "Admin")
+        var userToDelete = _context.UserAccounts.Find(id);
+        if (userToDelete != null && userToDelete.Role != "Admin")
         {
-            // Remove from in-memory data store
             DataStore.RemoveUser(id);
 
-            // Remove from database
-            // First, remove all ServiceRequests where this user is the ProviderId
-            var requestsAsProvider = _context.ServiceRequests.Where(r => r.ProviderId == id).ToList();
-            foreach (var request in requestsAsProvider)
-            {
-                _context.ServiceRequests.Remove(request);
-            }
-            _context.SaveChanges();
+            // 1. Remove all requests where this user is either the Provider or the Requester
+            var userRequests = _context.ServiceRequests
+                .Where(r => r.ProviderId == id || r.RequesterId == id)
+                .ToList();
+            _context.ServiceRequests.RemoveRange(userRequests);
 
-            // Now remove the user from the database
-            var userToDelete = _context.UserAccounts.Find(id);
-            if (userToDelete != null)
-            {
-                _context.UserAccounts.Remove(userToDelete);
-                _context.SaveChanges();
-            }
+            // 2. Remove all listings owned by this user (and any requests tied to those listings)
+            var userListings = _context.Listings.Where(l => l.OwnerId == id).ToList();
+            var listingIds = userListings.Select(l => l.Id).ToList();
+            var listingRequests = _context.ServiceRequests
+                .Where(r => listingIds.Contains(r.ListingId))
+                .ToList();
+            _context.ServiceRequests.RemoveRange(listingRequests);
+            _context.Listings.RemoveRange(userListings);
+
+            // 3. Finally, remove the user account from SQLite
+            _context.UserAccounts.Remove(userToDelete);
+            _context.SaveChanges();
 
             TempData["Message"] = "User removed, along with their listings and requests.";
         }
@@ -70,7 +68,19 @@ public class AdminController : BaseController
         }
 
         DataStore.RemoveListing(id);
-        TempData["Message"] = "Listing removed.";
+
+        // Remove from SQLite database
+        var listing = _context.Listings.Find(id);
+        if (listing != null)
+        {
+            var relatedRequests = _context.ServiceRequests.Where(r => r.ListingId == id).ToList();
+            _context.ServiceRequests.RemoveRange(relatedRequests);
+
+            _context.Listings.Remove(listing);
+            _context.SaveChanges();
+            TempData["Message"] = "Listing removed.";
+        }
+
         return RedirectToAction("Index");
     }
 }

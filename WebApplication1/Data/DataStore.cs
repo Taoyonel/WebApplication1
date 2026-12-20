@@ -10,9 +10,32 @@ public static class DataStore
 
     public static string[] Categories = { "Education", "Technology", "Design", "Home", "Music", "Fitness", "Business", "Beauty & Care" };
 
+    // Map categories to their image files
+    public static Dictionary<string, string> CategoryImages = new Dictionary<string, string>
+    {
+        { "Education", "english.jpg" },
+        { "Technology", "computer-repair.jpg" },
+        { "Design", "graphic-design.jpg" },
+        { "Home", "home-repair.jpg" },
+        { "Music", "piano.jpg" },
+        { "Fitness", "trainer.jpg" },
+        { "Business", "resume.jpg" },
+        { "Beauty & Care", "makeup.jpg" }
+    };
+
     private static int nextUserId = 1;
     private static int nextListingId = 1;
     private static int nextRequestId = 1;
+
+    // Get the image path for a category
+    public static string GetCategoryImage(string category)
+    {
+        if (CategoryImages.ContainsKey(category))
+        {
+            return $"/Images/Services/{CategoryImages[category]}";
+        }
+        return "/Images/Services/graphic-design.jpg"; // Default image
+    }
 
     // ---------- SAMPLE DATA ----------
     public static void LoadSampleData()

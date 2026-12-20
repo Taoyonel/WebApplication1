@@ -1,9 +1,12 @@
-﻿@{
+﻿@using SkillHub.Data
+@using SkillHub.Models
+@inject SkillHubContext _context
+@{
     string idText = Context.Session.GetString("UserId");
     UserAccount me = null;
     if (idText != null)
     {
-        me = DataStore.FindUserById(int.Parse(idText));
+        me = _context.UserAccounts.Find(int.Parse(idText));
     }
 }
 <!DOCTYPE html>

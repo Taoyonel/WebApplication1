@@ -1,15 +1,18 @@
-﻿@model Listing
+﻿@using SkillHub.Data
+@using SkillHub.Models
+@inject SkillHubContext _context
+@model Listing
 @{
-    UserAccount owner = DataStore.FindUserById(Model.OwnerId);
+    UserAccount owner = _context.UserAccounts.Find(Model.OwnerId);
 }
 <div class="card">
-    <div class="card-top">
-        <div class="avatar">@owner.GetInitial()</div>
+    <div class="card-top" style="background-image: url('@DataStore.GetCategoryImage(Model.Category)'); background-size: cover; background-position: center; height: 150px; border-radius: 8px 8px 0 0;">
+        <div class="avatar">@(owner != null ? owner.GetInitial() : "?")</div>
         <span class="tag @(Model.Type == "Tutor" ? "tutor" : "service")">@Model.Type</span>
     </div>
     <div class="card-body">
         <h3>@Model.Title</h3>
-        <div class="by">@owner.FullName</div>
+        <div class="by">@(owner != null ? owner.FullName : "Unknown Provider")</div>
         <p>@Model.Description</p>
     </div>
     <div class="card-foot">

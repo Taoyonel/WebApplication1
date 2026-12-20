@@ -6,7 +6,12 @@ namespace SkillHub.Controllers;
 
 public class HomeController : BaseController
 {
-    public IActionResult Index()
+
+        public HomeController(SkillHubContext context) : base(context)
+        {
+        }
+
+        public IActionResult Index()
     {
         List<Listing> featured = new List<Listing>();
         for (int i = 0; i < DataStore.Listings.Count; i++)

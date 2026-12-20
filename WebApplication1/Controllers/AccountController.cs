@@ -6,11 +6,8 @@ namespace SkillHub.Controllers;
 
 public class AccountController : BaseController
 {
-    private readonly SkillHubContext _context;
-
-    public AccountController(SkillHubContext context)
+    public AccountController(SkillHubContext context) : base(context)
     {
-        _context = context;
     }
 
     // ---------- REGISTER ----------
@@ -33,14 +30,24 @@ public class AccountController : BaseController
             TempData["Message"] = "Passwords do not match.";
             return View();
         }
-        if (DataStore.FindUserByEmail(email) != null)
+
+        string cleanEmail = email.Trim();
+        if (_context.UserAccounts.Any(u => u.Email == cleanEmail))
         {
             TempData["Message"] = "That email is already registered.";
             return View();
         }
 
         string role = accountType == "Professional" ? "Professional" : "Regular";
-        UserAccount newUser = DataStore.AddUser(fullName.Trim(), email.Trim(), password, role);
+        UserAccount newUser = new UserAccount
+        {
+            FullName = fullName.Trim(),
+            Email = cleanEmail,
+            Password = password,
+            Role = role,
+            Location = "",
+            Bio = ""
+        };
 
         // Persist to database
         _context.UserAccounts.Add(newUser);
@@ -66,7 +73,7 @@ public class AccountController : BaseController
             return View();
         }
 
-        UserAccount user = DataStore.FindUserByEmail(email.Trim());
+        UserAccount user = _context.UserAccounts.FirstOrDefault(u => u.Email == email.Trim());
         if (user == null || user.Password != password)
         {
             TempData["Message"] = "Wrong email or password.";
@@ -141,25 +148,30 @@ public class AccountController : BaseController
             return RedirectToAction("Profile");
         }
 
-        // Remove from in-memory data store
         DataStore.RemoveUser(me.Id);
 
-        // Remove from database
-        // First, remove all ServiceRequests where this user is the ProviderId
-        var requestsAsProvider = _context.ServiceRequests.Where(r => r.ProviderId == me.Id).ToList();
-        foreach (var request in requestsAsProvider)
-        {
-            _context.ServiceRequests.Remove(request);
-        }
-        _context.SaveChanges();
+        // 1. Remove all ServiceRequests where this user is either Provider or Requester
+        var userRequests = _context.ServiceRequests
+            .Where(r => r.ProviderId == me.Id || r.RequesterId == me.Id)
+            .ToList();
+        _context.ServiceRequests.RemoveRange(userRequests);
 
-        // Now remove the user from the database
+        // 2. Remove all Listings owned by this user (and any requests tied to those listings)
+        var userListings = _context.Listings.Where(l => l.OwnerId == me.Id).ToList();
+        var listingIds = userListings.Select(l => l.Id).ToList();
+        var listingRequests = _context.ServiceRequests
+            .Where(r => listingIds.Contains(r.ListingId))
+            .ToList();
+        _context.ServiceRequests.RemoveRange(listingRequests);
+        _context.Listings.RemoveRange(userListings);
+
+        // 3. Remove the user account from SQLite
         var userToDelete = _context.UserAccounts.Find(me.Id);
         if (userToDelete != null)
         {
             _context.UserAccounts.Remove(userToDelete);
-            _context.SaveChanges();
         }
+        _context.SaveChanges();
 
         HttpContext.Session.Clear();
         TempData["Message"] = "Your account was deleted.";

@@ -1,4 +1,7 @@
-﻿@model List<ServiceRequest>
+﻿@using SkillHub.Data
+@using SkillHub.Models
+@inject SkillHubContext _context
+@model List<ServiceRequest>
 @{ ViewData["Title"] = "My Requests"; }
 <div class="container section">
     <h1>My Requests</h1>
@@ -12,17 +15,24 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Listing</th><th>Provider</th><th>Message</th><th>Date</th><th>Status</th><th></th></tr>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Provider</th>
+                        <th>Message</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
                 </thead>
                 <tbody>
                 @for (int i = 0; i < Model.Count; i++)
                 {
                     ServiceRequest r = Model[i];
-                    Listing listing = DataStore.FindListing(r.ListingId);
-                    UserAccount provider = DataStore.FindUserById(listing.OwnerId);
+                    Listing listing = _context.Listings.Find(r.ListingId);
+                    UserAccount provider = listing != null ? _context.UserAccounts.Find(listing.OwnerId) : null;
                     <tr>
-                        <td>@listing.Title</td>
-                        <td>@provider.FullName</td>
+                        <td>@(listing != null ? listing.Title : "Deleted Listing")</td>
+                        <td>@(provider != null ? provider.FullName : "Unknown Provider")</td>
                         <td>@r.Message</td>
                         <td>@r.DateSent.ToString("MMM dd, yyyy")</td>
                         <td><span class="status @r.Status.ToLower()">@r.Status</span></td>
@@ -34,6 +44,27 @@
                                     <input type="hidden" name="newStatus" value="Cancelled" />
                                     <button class="btn sm ghost">Cancel</button>
                                 </form>
+                            }
+                            @if (r.Status == "Completed" && listing != null)
+                            {
+                                if (r.Rating > 0)
+                                {
+                                    <span><span class="star">★</span> Rated @r.Rating / 5</span>
+                                }
+                                else
+                                {
+                                    <form method="post" action="/Listings/Rate" class="inline">
+                                        <input type="hidden" name="id" value="@listing.Id" />
+                                        <select name="stars" required>
+                                            <option value="5">5 ★</option>
+                                            <option value="4">4 ★</option>
+                                            <option value="3">3 ★</option>
+                                            <option value="2">2 ★</option>
+                                            <option value="1">1 ★</option>
+                                        </select>
+                                        <button class="btn sm">Rate</button>
+                                    </form>
+                                }
                             }
                         </td>
                     </tr>

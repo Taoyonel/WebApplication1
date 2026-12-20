@@ -6,12 +6,10 @@ namespace SkillHub.Controllers;
 
 public class RequestsController : BaseController
 {
-    private readonly SkillHubContext _context;
-
-    public RequestsController(SkillHubContext context)
+    public RequestsController(SkillHubContext context) : base(context)
     {
-        _context = context;
     }
+
     [HttpGet]
     public IActionResult Create(int listingId)
     {
@@ -20,7 +18,7 @@ public class RequestsController : BaseController
         {
             return RedirectToAction("Login", "Account");
         }
-        Listing listing = DataStore.FindListing(listingId);
+        Listing listing = _context.Listings.Find(listingId);
         if (listing == null || listing.IsActive == false)
         {
             return RedirectToAction("Index", "Listings");
@@ -41,7 +39,7 @@ public class RequestsController : BaseController
         {
             return RedirectToAction("Login", "Account");
         }
-        Listing listing = DataStore.FindListing(listingId);
+        Listing listing = _context.Listings.Find(listingId);
         if (listing == null || listing.IsActive == false || listing.OwnerId == me.Id || me.Role == "Admin")
         {
             return RedirectToAction("Index", "Listings");
@@ -51,16 +49,30 @@ public class RequestsController : BaseController
             TempData["Message"] = "Please write a short message.";
             return Redirect("/Requests/Create?listingId=" + listingId);
         }
-        if (DataStore.HasPendingRequest(listingId, me.Id))
+
+        // Check SQLite for an existing Pending request from this user
+        bool hasPending = _context.ServiceRequests.Any(r =>
+            r.ListingId == listingId &&
+            r.RequesterId == me.Id &&
+            r.Status == "Pending");
+
+        if (hasPending)
         {
             TempData["Message"] = "You already have a pending request for this listing.";
             return RedirectToAction("Sent");
         }
 
-        ServiceRequest newRequest = DataStore.AddRequest(listingId, me.Id, message.Trim());
-        newRequest.ProviderId = listing.OwnerId;
+        ServiceRequest newRequest = new ServiceRequest
+        {
+            ListingId = listingId,
+            RequesterId = me.Id,
+            ProviderId = listing.OwnerId,
+            Message = message.Trim(),
+            Status = "Pending",
+            DateSent = DateTime.Now,
+            Rating = 0
+        };
 
-        // Persist to database
         _context.ServiceRequests.Add(newRequest);
         _context.SaveChanges();
 
@@ -77,14 +89,11 @@ public class RequestsController : BaseController
             return RedirectToAction("Login", "Account");
         }
 
-        List<ServiceRequest> list = new List<ServiceRequest>();
-        for (int i = 0; i < DataStore.Requests.Count; i++)
-        {
-            if (DataStore.Requests[i].RequesterId == me.Id)
-            {
-                list.Add(DataStore.Requests[i]);
-            }
-        }
+        List<ServiceRequest> list = _context.ServiceRequests
+            .Where(r => r.RequesterId == me.Id)
+            .OrderByDescending(r => r.DateSent)
+            .ToList();
+
         return View(list);
     }
 
@@ -97,15 +106,17 @@ public class RequestsController : BaseController
             return RedirectToAction("Login", "Account");
         }
 
-        List<ServiceRequest> list = new List<ServiceRequest>();
-        for (int i = 0; i < DataStore.Requests.Count; i++)
-        {
-            Listing listing = DataStore.FindListing(DataStore.Requests[i].ListingId);
-            if (listing != null && listing.OwnerId == me.Id)
-            {
-                list.Add(DataStore.Requests[i]);
-            }
-        }
+        // Get all listing IDs owned by this user
+        var myListingIds = _context.Listings
+            .Where(l => l.OwnerId == me.Id)
+            .Select(l => l.Id)
+            .ToList();
+
+        List<ServiceRequest> list = _context.ServiceRequests
+            .Where(r => myListingIds.Contains(r.ListingId))
+            .OrderByDescending(r => r.DateSent)
+            .ToList();
+
         return View(list);
     }
 
@@ -117,13 +128,19 @@ public class RequestsController : BaseController
         {
             return RedirectToAction("Login", "Account");
         }
-        ServiceRequest request = DataStore.FindRequest(id);
+
+        ServiceRequest request = _context.ServiceRequests.Find(id);
         if (request == null)
         {
             return RedirectToAction("Sent");
         }
 
-        Listing listing = DataStore.FindListing(request.ListingId);
+        Listing listing = _context.Listings.Find(request.ListingId);
+        if (listing == null)
+        {
+            return RedirectToAction("Sent");
+        }
+
         bool isOwner = listing.OwnerId == me.Id;
         bool isRequester = request.RequesterId == me.Id;
 
@@ -142,9 +159,9 @@ public class RequestsController : BaseController
         else
         {
             TempData["Message"] = "That change is not allowed.";
+            return isOwner ? RedirectToAction("Received") : RedirectToAction("Sent");
         }
 
-        // Persist status change to database
         _context.ServiceRequests.Update(request);
         _context.SaveChanges();
 

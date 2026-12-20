@@ -1,13 +1,16 @@
-﻿@model Listing
+﻿@using SkillHub.Data
+@using SkillHub.Models
+@inject SkillHubContext _context
+@model Listing
 @{
     ViewData["Title"] = Model.Title;
-    UserAccount owner = DataStore.FindUserById(Model.OwnerId);
+    UserAccount owner = _context.UserAccounts.Find(Model.OwnerId);
 
     string idText = Context.Session.GetString("UserId");
     UserAccount me = null;
     if (idText != null)
     {
-        me = DataStore.FindUserById(int.Parse(idText));
+        me = _context.UserAccounts.Find(int.Parse(idText));
     }
 }
 <div class="container narrow section">
@@ -27,14 +30,17 @@
         </div>
 
         <hr />
-        <div class="profile-head">
-            <div class="avatar big">@owner.GetInitial()</div>
-            <div>
-                <strong>@owner.FullName</strong>
-                <div class="muted">@(owner.Location == "" ? "Location not set" : owner.Location)</div>
+        @if (owner != null)
+        {
+            <div class="profile-head">
+                <div class="avatar big">@owner.GetInitial()</div>
+                <div>
+                    <strong>@owner.FullName</strong>
+                    <div class="muted">@(owner.Location == "" ? "Location not set" : owner.Location)</div>
+                </div>
             </div>
-        </div>
-        <p class="muted">@(owner.Bio == "" ? "This provider has not added a bio yet." : owner.Bio)</p>
+            <p class="muted">@(owner.Bio == "" ? "This provider has not added a bio yet." : owner.Bio)</p>
+        }
 
         @if (me == null)
         {
@@ -54,6 +60,24 @@
         else if (Model.IsActive)
         {
             <a class="btn block" href="/Requests/Create?listingId=@Model.Id">Send a Request</a>
+        }
+
+        @if (me != null && me.Role == "Regular")
+        {
+            <hr />
+            <h3>Rate this Listing</h3>
+            <form method="post" action="/Listings/Rate">
+                <input type="hidden" name="id" value="@Model.Id" />
+                <label>Rating</label>
+                <select name="stars" required>
+                    <option value="5">★★★★★ (5 - Excellent)</option>
+                    <option value="4">★★★★☆ (4 - Good)</option>
+                    <option value="3">★★★☆☆ (3 - Average)</option>
+                    <option value="2">★★☆☆☆ (2 - Poor)</option>
+                    <option value="1">★☆☆☆☆ (1 - Terrible)</option>
+                </select>
+                <button class="btn block" style="margin-top: 0.75rem;">Submit Rating</button>
+            </form>
         }
     </div>
 </div>

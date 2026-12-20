@@ -1,4 +1,7 @@
-﻿@model List<ServiceRequest>
+﻿@using SkillHub.Data
+@using SkillHub.Models
+@inject SkillHubContext _context
+@model List<ServiceRequest>
 @{ ViewData["Title"] = "Received Requests"; }
 <div class="container section">
     <h1>Received Requests</h1>
@@ -12,20 +15,45 @@
         <div class="table-wrap">
             <table>
                 <thead>
-                    <tr><th>Listing</th><th>Requester</th><th>Message</th><th>Date</th><th>Status</th><th></th></tr>
+                    <tr>
+                        <th>Listing</th>
+                        <th>Requester</th>
+                        <th>Message</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Rating</th>
+                        <th></th>
+                    </tr>
                 </thead>
                 <tbody>
                 @for (int i = 0; i < Model.Count; i++)
                 {
                     ServiceRequest r = Model[i];
-                    Listing listing = DataStore.FindListing(r.ListingId);
-                    UserAccount requester = DataStore.FindUserById(r.RequesterId);
+                    Listing listing = _context.Listings.Find(r.ListingId);
+                    UserAccount requester = _context.UserAccounts.Find(r.RequesterId);
                     <tr>
-                        <td>@listing.Title</td>
-                        <td>@requester.FullName</td>
+                        <td>@(listing != null ? listing.Title : "Deleted Listing")</td>
+                        <td>@(requester != null ? requester.FullName : "Unknown User")</td>
                         <td>@r.Message</td>
                         <td>@r.DateSent.ToString("MMM dd, yyyy")</td>
                         <td><span class="status @r.Status.ToLower()">@r.Status</span></td>
+                        <td>
+                            @if (r.Status == "Completed")
+                            {
+                                if (r.Rating > 0)
+                                {
+                                    <span><span class="star">★</span> @r.Rating / 5</span>
+                                }
+                                else
+                                {
+                                    <span class="muted">Not rated yet</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="muted">—</span>
+                            }
+                        </td>
                         <td class="actions">
                             @if (r.Status == "Pending")
                             {
